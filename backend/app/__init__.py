@@ -1,0 +1,1 @@
+"""FRS backend application package."""
