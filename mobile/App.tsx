@@ -31,7 +31,7 @@ export default function App() {
       const result = await syncFromServer(apiBaseUrl);
       await refreshCandidates();
       setStatus(
-        `Synced ${result.downloaded} updated and ${result.deleted} deleted people. Cursor ${result.cursor}.`,
+        `Synced ${result.downloaded} updated and ${result.deleted} deleted people. Cursor ${result.cursor}. Device ${result.deviceId}.`,
       );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Sync failed");

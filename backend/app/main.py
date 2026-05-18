@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 from .config import Settings, get_settings
 from .database import get_db, init_db
 from .embedding import EmbeddingUnavailableError, generate_embedding
-from .models import Person, SyncCounter
-from .schemas import PersonResponse, RegisteredPersonResponse, SyncPerson, SyncResponse
+from .models import DeviceSyncState, Person, SyncCounter
+from .schemas import DeviceResponse, PersonResponse, RegisteredPersonResponse, SyncPerson, SyncResponse
 
 
 @asynccontextmanager
@@ -90,6 +90,38 @@ def _sync_person(person: Person) -> SyncPerson:
     )
 
 
+def _record_device_sync(
+    db: Session,
+    device_id: str,
+    device_name: str | None,
+    cursor: int,
+    server_version: int,
+) -> DeviceSyncState:
+    device = db.get(DeviceSyncState, device_id)
+    if device is None:
+        device = DeviceSyncState(id=device_id)
+        db.add(device)
+
+    device.name = device_name or device.name
+    device.last_cursor = cursor
+    device.last_synced_version = server_version
+    device.last_seen_at = datetime.now(timezone.utc)
+    db.flush()
+    return device
+
+
+def _device_response(device: DeviceSyncState) -> DeviceResponse:
+    return DeviceResponse(
+        id=device.id,
+        name=device.name,
+        last_cursor=device.last_cursor,
+        last_synced_version=device.last_synced_version,
+        last_seen_at=device.last_seen_at,
+        created_at=device.created_at,
+        updated_at=device.updated_at,
+    )
+
+
 @app.get("/health")
 def health(db: Annotated[Session, Depends(get_db)]) -> dict[str, Any]:
     return {
@@ -150,6 +182,12 @@ def list_people(
     return [_person_response(person) for person in people]
 
 
+@app.get("/devices", response_model=list[DeviceResponse])
+def list_devices(db: Annotated[Session, Depends(get_db)]) -> list[DeviceResponse]:
+    devices = db.scalars(select(DeviceSyncState).order_by(DeviceSyncState.last_seen_at.desc())).all()
+    return [_device_response(device) for device in devices]
+
+
 @app.delete("/people/{person_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_person(person_id: str, db: Annotated[Session, Depends(get_db)]) -> None:
     person = db.get(Person, person_id)
@@ -167,6 +205,8 @@ def delete_person(person_id: str, db: Annotated[Session, Depends(get_db)]) -> No
 def sync(
     db: Annotated[Session, Depends(get_db)],
     cursor: Annotated[int, Query(ge=0)] = 0,
+    device_id: Annotated[str | None, Query(min_length=1)] = None,
+    device_name: Annotated[str | None, Query(min_length=1)] = None,
 ) -> SyncResponse:
     changed_people = db.scalars(
         select(Person)
@@ -179,10 +219,14 @@ def sync(
         .order_by(Person.deleted_version)
     ).all()
     version = _server_version(db)
+    if device_id:
+        _record_device_sync(db, device_id, device_name, cursor, version)
+        db.commit()
 
     return SyncResponse(
         server_version=version,
         next_cursor=version,
+        device_id=device_id,
         people=[_sync_person(person) for person in changed_people],
         deleted_person_ids=list(deleted_ids),
     )

@@ -5,14 +5,14 @@ Face Recognition System MVP scaffold for an edge-first architecture:
 - **Railway backend** handles registration, one-time embedding generation, database storage, and sync.
 - **Mobile devices** handle camera capture, live embeddings, local matching, SQLite storage, and offline recognition.
 
-See [`docs/architecture.md`](docs/architecture.md) for the system design and embedding compatibility contract.
+See [`docs/architecture.md`](docs/architecture.md) for the system design and embedding compatibility contract, and [`docs/planning.md`](docs/planning.md) for detailed product planning notes.
 
 ## Repository layout
 
 ```text
 backend/  FastAPI API for registration and sync
 mobile/   Expo app shell for offline sync and local matching
-docs/     Architecture notes
+docs/     Architecture and planning notes
 ```
 
 ## Backend quick start

@@ -36,14 +36,24 @@ def test_register_sync_and_delete_person(monkeypatch, tmp_path):
         assert registered["embedding_model"] == "ArcFace"
         assert registered["embedding_dimension"] == 512
 
-        sync_response = client.get("/sync?cursor=0")
+        sync_response = client.get("/sync?cursor=0&device_id=device-1&device_name=Gate%20Phone")
         assert sync_response.status_code == 200
         sync_payload = sync_response.json()
         assert sync_payload["server_version"] == 1
         assert sync_payload["next_cursor"] == 1
+        assert sync_payload["device_id"] == "device-1"
         assert len(sync_payload["people"]) == 1
         assert len(sync_payload["people"][0]["embedding"]) == 512
         assert sync_payload["deleted_person_ids"] == []
+
+        devices_response = client.get("/devices")
+        assert devices_response.status_code == 200
+        devices_payload = devices_response.json()
+        assert len(devices_payload) == 1
+        assert devices_payload[0]["id"] == "device-1"
+        assert devices_payload[0]["name"] == "Gate Phone"
+        assert devices_payload[0]["last_cursor"] == 0
+        assert devices_payload[0]["last_synced_version"] == 1
 
         delete_response = client.delete(f"/people/{registered['id']}")
         assert delete_response.status_code == 204

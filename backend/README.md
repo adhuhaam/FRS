@@ -22,6 +22,7 @@ FRS_EMBEDDING_MODEL=ArcFace
 ## API
 
 - `POST /people` multipart form with `name`, optional `external_id`, optional JSON `metadata`, and `photo`.
-- `GET /sync?cursor=0` returns changed people, embeddings, deleted IDs, and the next cursor.
+- `GET /sync?cursor=0&device_id=<id>` returns changed people, embeddings, deleted IDs, and the next cursor while recording device sync state.
+- `GET /devices` lists mobile devices that have synced, including their last cursor and server version.
 - `DELETE /people/{person_id}` soft-deletes a person so devices can remove local records.
 - `GET /health` returns service status and the active embedding model.

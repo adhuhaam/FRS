@@ -37,5 +37,16 @@ class SyncPerson(BaseModel):
 class SyncResponse(BaseModel):
     server_version: int
     next_cursor: int
+    device_id: str | None = None
     people: list[SyncPerson]
     deleted_person_ids: list[str]
+
+
+class DeviceResponse(BaseModel):
+    id: str
+    name: str | None
+    last_cursor: int
+    last_synced_version: int
+    last_seen_at: datetime
+    created_at: datetime
+    updated_at: datetime

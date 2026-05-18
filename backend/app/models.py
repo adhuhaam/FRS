@@ -35,6 +35,23 @@ class SyncCounter(Base):
     current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
+class DeviceSyncState(Base):
+    __tablename__ = "device_sync_states"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str | None] = mapped_column(String, nullable=True)
+    last_cursor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_synced_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        onupdate=utcnow,
+        nullable=False,
+    )
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class Person(Base):
     __tablename__ = "people"
 

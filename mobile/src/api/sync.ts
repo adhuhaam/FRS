@@ -18,9 +18,20 @@ export type SyncResponse = {
   deleted_person_ids: string[];
 };
 
-export async function pullSync(apiBaseUrl: string, cursor: number): Promise<SyncResponse> {
+export async function pullSync(
+  apiBaseUrl: string,
+  cursor: number,
+  deviceId?: string,
+  deviceName?: string,
+): Promise<SyncResponse> {
   const url = new URL("/sync", apiBaseUrl);
   url.searchParams.set("cursor", String(cursor));
+  if (deviceId) {
+    url.searchParams.set("device_id", deviceId);
+  }
+  if (deviceName) {
+    url.searchParams.set("device_name", deviceName);
+  }
 
   const response = await fetch(url.toString());
   if (!response.ok) {
